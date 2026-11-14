@@ -1,0 +1,1 @@
+console.log("¡Hola, mundo! Primer día de programación completado con éxito.");
