@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Día 6 - Filtro con fetch y .filter()</title>
+    </head>
+    <body>
+
+        <h1>Usuarios filtrados</h1>
+        <p id="estado">Cargando...</p>
+        <ul id="lista-usuarios"></ul>
+
+        <script>
+            const API_URL = "https://jsonplaceholder.typicode.com/users";
+            const estadoEl = document.getElementById("estado");
+            const listaEl = document.getElementById("lista-usuarios");
+
+            async function cargarYFiltrar() {
+                try {
+                    const res = await fetch(API_URL);
+                    if (!res.ok) {
+                        throw new Error(`Error HTTP: ${res.status}`);
+                    }
+
+                    const usuarios = await res.json();
+                    const filtrados = usuarios.filter((u) =>
+                        String(u.email || "").toLowerCase().endsWith(".biz")
+                    );
+
+                    estadoEl.textContent = `Mostrando ${filtrados.length} de ${usuarios.length} usuarios.`;
+                    listaEl.innerHTML = "";
+
+                    for (const { name, email, address } of filtrados) {
+                        const li = document.createElement("li");
+                        li.textContent = `${name} (${email}) - ${address?.city ?? "Sin ciudad"}`;
+                        listaEl.appendChild(li);
+                    }
+
+                } catch (err) {
+                    estadoEl.textContent = `Error al cargar datos: ${err.message}`;
+                }
+            }
+
+            cargarYFiltrar();
+        </script>
+
+    </body>
+</html>
