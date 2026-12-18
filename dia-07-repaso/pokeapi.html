@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Día 7 - Filtro PokéAPI con fetch y .filter()</title>
+</head>
+<body>
+  <h1>PokéAPI filtrados</h1>
+  <label for="filtro-nombre">Filtrar por nombre:</label>
+  <input id="filtro-nombre" type="text" value="char" placeholder="Ej. char, bulba, pikachu" />
+  <button id="btn-filtrar" type="button">Filtrar</button>
+
+  <p id="estado">Cargando...</p>
+  <ul id="lista-pokemon"></ul>
+
+  <script>
+    const POKEAPI_URL = "https://pokeapi.co/api/v2/pokemon?limit=50";
+    const inputFiltro = document.getElementById("filtro-nombre");
+    const btnFiltrar = document.getElementById("btn-filtrar");
+    const estadoEl = document.getElementById("estado");
+    const listaEl = document.getElementById("lista-pokemon");
+
+    let pokemonCache = [];
+
+    function filtrarPokemon(lista, termino) {
+      const normalizado = termino.trim().toLowerCase();
+      if (!normalizado) return [];
+
+      return lista.filter((pokemon) =>
+        String(pokemon.name || "").toLowerCase().includes(normalizado)
+      );
+    }
+
+    function renderizarLista(filtrados, total) {
+      listaEl.innerHTML = "";
+
+      if (filtrados.length === 0) {
+        estadoEl.textContent = `0 coincidencias de ${total} Pokémon.`;
+        return;
+      }
+
+      estadoEl.textContent = `Mostrando ${filtrados.length} de ${total} Pokémon.`;
+
+      for (const { name, url } of filtrados) {
+        const li = document.createElement("li");
+        li.textContent = `${name} — ${url}`;
+        listaEl.appendChild(li);
+      }
+    }
+
+    async function cargarPokemon() {
+      try {
+        const respuesta = await fetch(POKEAPI_URL);
+        if (!respuesta.ok) {
+          throw new Error(`Error HTTP: ${respuesta.status}`);
+        }
+
+        const datos = await respuesta.json();
+        if (!Array.isArray(datos.results)) {
+          throw new Error("La respuesta no contiene un arreglo results válido");
+        }
+
+        pokemonCache = datos.results;
+        const filtrados = filtrarPokemon(pokemonCache, inputFiltro.value);
+        renderizarLista(filtrados, pokemonCache.length);
+      } catch (error) {
+        estadoEl.textContent = `Error al cargar PokéAPI: ${error.message}`;
+      }
+    }
+
+    btnFiltrar.addEventListener("click", () => {
+      const filtrados = filtrarPokemon(pokemonCache, inputFiltro.value);
+      renderizarLista(filtrados, pokemonCache.length);
+    });
+
+    cargarPokemon();
+  </script>
+</body>
+</html>
