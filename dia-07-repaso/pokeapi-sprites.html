@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Día 7 - PokéAPI con imágenes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; list-style: none; padding: 0; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; text-align: center; }
+    .card img { width: 96px; height: 96px; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  <h1>PokéAPI filtrados con sprites</h1>
+  <label for="filtro-nombre">Filtrar por nombre:</label>
+  <input id="filtro-nombre" type="text" value="char" placeholder="Ej. char, bulba, pikachu" />
+  <button id="btn-filtrar" type="button">Filtrar</button>
+
+  <p id="estado">Cargando...</p>
+  <ul id="lista-pokemon" class="grid"></ul>
+
+  <script>
+    const POKEAPI_URL = "https://pokeapi.co/api/v2/pokemon?limit=50";
+    const inputFiltro = document.getElementById("filtro-nombre");
+    const btnFiltrar = document.getElementById("btn-filtrar");
+    const estadoEl = document.getElementById("estado");
+    const listaEl = document.getElementById("lista-pokemon");
+
+    let pokemonCache = [];
+
+    function filtrarPokemon(lista, termino) {
+      const normalizado = termino.trim().toLowerCase();
+      if (!normalizado) return [];
+
+      return lista.filter((pokemon) =>
+        String(pokemon.name || "").toLowerCase().includes(normalizado)
+      );
+    }
+
+    async function obtenerDetalles(filtrados) {
+      const peticiones = filtrados.map(async (pokemon) => {
+        const res = await fetch(pokemon.url);
+        if (!res.ok) throw new Error(`Error HTTP ${res.status} en ${pokemon.name}`);
+        const detalle = await res.json();
+        return {
+          name: pokemon.name,
+          sprite: detalle?.sprites?.front_default ?? ""
+        };
+      });
+
+      return Promise.all(peticiones);
+    }
+
+    async function aplicarFiltro() {
+      const filtrados = filtrarPokemon(pokemonCache, inputFiltro.value);
+      listaEl.innerHTML = "";
+
+      if (filtrados.length === 0) {
+        estadoEl.textContent = `0 coincidencias de ${pokemonCache.length} Pokémon.`;
+        return;
+      }
+
+      estadoEl.textContent = `Cargando imágenes de ${filtrados.length} Pokémon...`;
+
+      try {
+        const detalles = await obtenerDetalles(filtrados);
+        estadoEl.textContent = `Mostrando ${detalles.length} de ${pokemonCache.length} Pokémon.`;
+
+        for (const { name, sprite } of detalles) {
+          const li = document.createElement("li");
+          li.className = "card";
+
+          if (sprite) {
+            const img = document.createElement("img");
+            img.src = sprite;
+            img.alt = `Sprite de ${name}`;
+            li.appendChild(img);
+          }
+
+          const nombreEl = document.createElement("div");
+          nombreEl.textContent = name;
+          li.appendChild(nombreEl);
+
+          listaEl.appendChild(li);
+        }
+      } catch (error) {
+        estadoEl.textContent = `Error al cargar sprites: ${error.message}`;
+      }
+    }
+
+    async function init() {
+      try {
+        const res = await fetch(POKEAPI_URL);
+        if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
+        const datos = await res.json();
+        if (!Array.isArray(datos.results)) {
+          throw new Error("La respuesta no contiene results válido");
+        }
+        pokemonCache = datos.results;
+        await aplicarFiltro();
+      } catch (error) {
+        estadoEl.textContent = `Error al cargar PokéAPI: ${error.message}`;
+      }
+    }
+
+    btnFiltrar.addEventListener("click", aplicarFiltro);
+    init();
+  </script>
+</body>
+</html>
